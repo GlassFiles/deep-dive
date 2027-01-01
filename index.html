@@ -2522,7 +2522,7 @@ function leaveParty() {
 }
 function pLobby(m) {
   show("join");
-  $("joinCard").innerHTML = `<h2>You're in, ${esc(S.name)}</h2><p>Waiting for the host to start. ${esc(m.title || "")} · ${m.n} questions · ${m.noClock ? "no clock: the host reveals each answer" : m.secs + " s each"}.</p>
+  $("joinCard").innerHTML = `<h2>You're in, ${esc(S.name)}</h2><p>Waiting for the host to start. ${esc(m.title || "")} · ${Number(m.n) || 0} questions · ${m.noClock ? "no clock: the host reveals each answer" : (Number(m.secs) || 0) + " s each"}.</p>
     <div class="chips">${(m.players || []).map((x) => `<span class="chip"><i style="background:${SUBCOL[x.sub] || SUBCOL.coral}"></i>${esc(x.name)}</span>`).join("")}</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="jLeave">Leave the party</button></div>`;
   $("jLeave").onclick = () => { leaveParty(); renderHome(); };
@@ -2538,7 +2538,7 @@ function pRecv(m) {
     const n = Number(m.n) || 0;
     if (P.phase === "q" && P.n === n) { if (!m.mine && P.sent && P.conn) pSend(P.conn, P.sent); return; }   
     if (P.revN >= n || P.phase === "end") return;
-    P.phase = "q"; P.n = n; P.total = Number(m.total) || 7; P.sent = null;
+    P.phase = "q"; P.n = n; P.total = Math.min(100, Math.max(1, Math.floor(Number(m.total)) || 7)); P.sent = null;
     P.q = Object.assign({}, m.q, { id: "party-" + n });
     P.dur = Number(m.dur) || 30; P.noClock = !!m.noClock; P.end = Date.now() + Math.max(0, Number(m.left) || 0);
     P.pack = { id: "party", title: String(m.title || "Party"), settings: { formats: DD.FORMATS, roundLength: P.total, timer: true, seconds: P.dur, shortSeconds: P.dur, clueSeconds: P.dur } };
@@ -2553,6 +2553,7 @@ function pRecv(m) {
     const n = Number(m.n) || 0;
     if (P.revN >= n || P.phase === "end") return;
     P.revN = n; P.phase = "rev"; P.board = m.board;
+    if (Array.isArray(m.perm)) m.perm = m.perm.map((k) => Number(k) || 0);
     if (P.n !== n || !Q) return;                                  
     clearInterval(tick);
     const you = m.you || { res: { points: 0, verdict: "blank" }, shown: "" }, q = m.q;
